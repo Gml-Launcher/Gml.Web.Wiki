@@ -1,21 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "@docusaurus/Link";
-import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { AlertCircle, ArrowRight, Check, Copy } from "lucide-react";
+import { useInstallCommand } from "../../../hooks/use-install-command";
 import { LiquidCtaButton } from "../buttons/liquid-cta-button";
 
 type CopyStatus = "idle" | "copied" | "error";
 
 export function CtaSection() {
-  const { siteConfig } = useDocusaurusContext();
-  const [origin, setOrigin] = useState(() => siteConfig.url.replace(/\/$/, ""));
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const resetTimer = useRef<number | undefined>(undefined);
-  const installCommand = `curl -fsSL ${origin}/install.sh | sudo sh`;
+  const installCommand = useInstallCommand();
 
   useEffect(() => {
-    setOrigin(window.location.origin);
-
     return () => {
       if (resetTimer.current !== undefined) {
         window.clearTimeout(resetTimer.current);

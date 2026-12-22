@@ -2,6 +2,8 @@
 sidebar_position: 1
 ---
 
+import InstallCommand from "@site/src/components/InstallCommand";
+
 # GNU/Linux
 
 This guide installs Gml.Backend on GNU/Linux and makes the dashboard available over HTTPS.
@@ -136,15 +138,11 @@ Gml Manager prepares the required tools and checks the configured address and oc
 
 Recommended interactive command:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh
-```
+<InstallCommand />
 
 When already logged in as `root`, omit `sudo`:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sh
-```
+<InstallCommand shellCommand="sh" />
 
 The manager asks for language, action, directory, proxy settings and version. Choose:
 
@@ -163,9 +161,7 @@ The installer waits for the certificate and checks it through a local HTTPS conn
 
 After meeting the requirements, you can supply the installation parameters directly:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- install --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms
-```
+<InstallCommand shellCommand="sudo sh -s -- install --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms" />
 
 Replace `gml.example.com` with your domain or public IP address. `--accept-acme-terms` records your acceptance of the Let's Encrypt terms. The manager selects the latest stable tag by default.
 
@@ -254,9 +250,7 @@ Choose this mode for an existing website host, an existing HTTPS setup or custom
 
 Select **`1` — `external`** during interactive installation, or supply explicit parameters:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- install --dir /srv/gml --proxy-mode external
-```
+<InstallCommand shellCommand="sudo sh -s -- install --dir /srv/gml --proxy-mode external" />
 
 Open `http://SERVER_IP:5003` or point your outer proxy to this HTTP entry point. A proxy on the same host typically uses `http://127.0.0.1:5003`. In a separate container, `127.0.0.1` refers to that container itself; use a host address/network reachable from it.
 
@@ -276,21 +270,15 @@ Configure the outer proxy to:
 
 Use the existing installation directory. An ordinary update preserves the current mode when `--proxy-mode` is omitted:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml
-```
+<InstallCommand shellCommand="sudo sh -s -- update --dir /srv/gml" />
 
 To switch **from `external` to `global`**, first meet all global requirements, including free ports 80/443 and direct DNS if you use a domain. Then run:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms
-```
+<InstallCommand shellCommand="sudo sh -s -- update --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms" />
 
 To switch **from `global` to `external`**:
 
-```bash
-curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml --proxy-mode external
-```
+<InstallCommand shellCommand="sudo sh -s -- update --dir /srv/gml --proxy-mode external" />
 
 This transition restores the HTTP entry point to port 5003; your outer proxy must serve HTTPS after the switch. To change the domain or public IP in `global`, repeat the first `update --proxy-mode global` command with the new value for `--domain`. Prepare DNS only if the new address is a domain.
 
