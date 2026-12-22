@@ -4,10 +4,10 @@ sidebar_position: 1
 
 # GNU/Linux
 
-This guide installs Gml.Backend on GNU/Linux and makes the dashboard available on your domain over HTTPS.
+This guide installs Gml.Backend on GNU/Linux and makes the dashboard available over HTTPS.
 
 :::tip Best choice for beginners
-For your first installation on a dedicated VPS, **we recommend `global` mode**. Gml Manager starts the services; the bundled Angie proxy configures HTTPS, obtains a Let's Encrypt certificate and renews it automatically. Prepare your domain, DNS and access to ports 80/443 first.
+For your first installation on a dedicated VPS, **we recommend `global` mode**. Gml Manager starts the services; the bundled Angie proxy configures HTTPS, obtains a Let's Encrypt certificate and renews it automatically. We recommend using a domain. Prepare its DNS records and make ports 80/443 reachable from the internet.
 
 A fresh VPS with a public IPv4 address and no existing websites or web proxy is the simplest setup. If nginx, Caddy, Traefik or another proxy already serves websites on the server, choose `external` and connect GML to that existing configuration.
 :::
@@ -27,27 +27,28 @@ A new installation proposes **`external`**. For the recommended automatic HTTPS 
 User → https://gml.example.com:443 → Angie → dashboard / API / skins
 ```
 
-Angie binds public TCP ports **80 and 443**, obtains a Let's Encrypt certificate for your domain and redirects ordinary HTTP requests to HTTPS. Port 80 remains accessible for domain validation and certificate renewal.
+Angie binds public TCP ports **80 and 443**, obtains a Let's Encrypt certificate for the configured domain or public IP address. It redirects HTTP requests to HTTPS and uses port 80 for certificate validation and renewal.
 
-Use this mode when GML is the main web service on a dedicated server. Other applications can use other ports, but nginx, Apache, Caddy or another container must not occupy 80/443. The name `global` does not mean multi-site hosting: the standard configuration serves one configured GML domain.
+Use this mode when GML is the main web service on a dedicated server. Other applications can use other ports, but nginx, Apache, Caddy or another container must not occupy 80/443. The standard configuration serves a single domain or public IP address.
 
 ## Requirements for `global`
 
 ### Server and access
 
 - GNU/Linux with `root` access or `sudo`. Gml Manager supports Debian, Ubuntu, Fedora, Alpine Linux, Arch Linux and their derivatives.
-- A public **IPv4 address** that accepts incoming TCP connections and can be used in your domain's DNS. The installer requires an A record; an IPv6-only server does not meet this workflow's requirements.
+- A public address that accepts incoming TCP connections. For a domain, you need an IPv4 address and an A record.
 - Internet access to download the installer, packages and Docker images. Allow outbound HTTPS to GitHub, GHCR, Let's Encrypt, public IP detection services, and Google/Cloudflare public DNS-over-HTTPS services, with working DNS resolution.
 - An empty or nonexistent installation directory, `/srv/gml` by default. Use **update** for an existing installation instead of installing again into an occupied directory.
 - Docker Engine and the Compose plugin. Gml Manager installs Docker if needed; it also needs permission to install system packages.
 
 For beginners, a VPS with a public IPv4 address directly assigned to the server is easiest. A server behind a router needs TCP 80/443 port forwarding; CGNAT without incoming access cannot support this setup.
 
-### Domain and DNS
+<details id="domain-and-dns" className="install-address-option install-address-option--recommended">
+<summary>Domain and DNS (recommended)</summary>
 
 Prepare a domain or subdomain, such as **`gml.example.com`**, and access to its DNS records. Replace this example with your own domain throughout the guide.
 
-The installer accepts one fully qualified hostname. Enter **`gml.example.com`** without `https://`, a port, a path or a trailing dot. IP addresses, `localhost`, `*.example.com` and names containing underscores are not accepted. Use the ASCII Punycode form (`xn--…`) for an internationalized domain.
+For a domain installation, enter **`gml.example.com`** without `https://`, a port, a path or a trailing dot. Use a fully qualified hostname. The installer rejects `localhost`, wildcards and names containing underscores. Use the ASCII Punycode form (`xn--…`) for an internationalized domain.
 
 Configure DNS:
 
@@ -58,6 +59,26 @@ Configure DNS:
 5. Wait for public DNS to update. A local `/etc/hosts` entry does not replace public DNS; the installer queries A/AAAA through public resolvers.
 
 If your zone has restrictive [CAA records](https://letsencrypt.org/docs/caa/), they must permit Let's Encrypt issuance. You do not need to change CAA if no such restrictions exist.
+
+</details>
+
+<details id="public-ip-address-without-a-domain" className="install-address-option">
+<summary>Public IP address without a domain</summary>
+
+You can use a public IPv4 or IPv6 address in `global` mode. **We recommend using a domain** so that the dashboard URL can stay the same if the server IP changes.
+
+Make TCP ports 80 and 443 reachable from the internet at the selected address. Angie automatically obtains and renews a short-lived Let's Encrypt certificate for that IP address.
+
+Enter the bare address in the interactive installer or pass it to `--domain`. Replace the documentation addresses below with your server's public IP.
+
+| Address type | Installer argument | Dashboard URL |
+| --- | --- | --- |
+| IPv4 | `--domain 192.0.2.10` | `https://192.0.2.10` |
+| IPv6 | `--domain 2001:db8::10` | `https://[2001:db8::10]` |
+
+Enter IPv6 without brackets in the installer and enclose it in square brackets in the URL.
+
+</details>
 
 ### Ports and firewalls
 
@@ -81,13 +102,13 @@ If an existing website needs these ports, choose `external`. On a fresh server, 
 
 ### Recommended UFW setup for beginners
 
-On a dedicated VPS, beginners should **configure UFW themselves** to manage the host firewall. Gml Manager checks DNS and occupied ports but does not configure firewall rules for you.
+On a dedicated VPS, beginners should **configure UFW themselves** to manage the host firewall. Gml Manager checks the configured address and occupied ports but does not configure firewall rules for you.
 
 Allow three inbound TCP ports:
 
 - **22 — SSH:** remote access for installation, updates and administration. Allow it **before enabling UFW** to preserve access.
-- **80 — HTTP:** Angie redirects visitors to HTTPS; Let's Encrypt uses it for domain validation during certificate issuance and renewal. Keep it open after installation.
-- **443 — HTTPS:** encrypted access to the GML dashboard, API and skins through your domain.
+- **80 — HTTP:** Angie redirects visitors to HTTPS, and Let's Encrypt uses this port to validate the configured address. Keep it open after installation.
+- **443 — HTTPS:** encrypted access to the GML dashboard, API and skins at the configured address.
 
 For a **fresh VPS with the standard SSH port 22**:
 
@@ -109,7 +130,7 @@ UFW does not replace your VPS provider's firewall: allow SSH and TCP 80/443 ther
 
 ## Install `global` step by step
 
-Gml Manager prepares the required tools and checks public DNS and occupied ports. Create your domain and DNS records with your provider as required above, and configure firewall rules yourself. You do not need to install diagnostic tools or check DNS manually before starting the manager.
+Gml Manager prepares the required tools and checks the configured address and occupied ports. If you use a domain, set up its DNS records with your provider first. Configure your firewall rules before starting the gml manager.
 
 ### 1. Start Gml Manager
 
@@ -130,13 +151,13 @@ The manager asks for language, action, directory, proxy settings and version. Ch
 1. Action **`1` — install**.
 2. Directory **`/srv/gml`**, unless you need another location. It must be empty or nonexistent.
 3. Mode **`2` — `global`**.
-4. Your domain, such as **`gml.example.com`**, without protocol or path.
+4. Your domain, such as **`gml.example.com`**, or your public IPv4 or IPv6 address, without protocol or path.
 5. Read the [Let's Encrypt terms](https://letsencrypt.org/repository/) and answer **`y`** if you accept them. Acceptance is required to enable this mode.
 6. The latest suggested stable version. New installations support **`v2026.2`** and newer, plus `master` and `dev`; beginners should use a stable release.
 
-The installer checks DNS and available ports, prepares Docker Compose and `.env`, generates a security key, downloads images and starts services. Angie requests the certificate automatically. You do not need to install Certbot, copy certificates manually or write an nginx configuration for this setup.
+The installer checks the configured address and available ports, prepares Docker Compose and `.env`, generates a security key, downloads images and starts services. Angie requests the certificate automatically. You do not need to install Certbot, copy certificates manually or write an nginx configuration for this setup.
 
-The installer waits for the certificate and checks it through a local HTTPS connection with hostname and trust validation. This can take several minutes. Wait for the success message and dashboard URL; a running container alone does not establish successful certificate issuance.
+The installer waits for the certificate and checks it through a local HTTPS connection with validation of the configured name or IP and the certificate chain. This can take several minutes. Wait for the success message and dashboard URL; a running container alone does not establish successful certificate issuance.
 
 ### 2. Install with explicit parameters
 
@@ -146,7 +167,7 @@ After meeting the requirements, you can supply the installation parameters direc
 curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- install --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms
 ```
 
-Replace the domain. `--accept-acme-terms` expresses your acceptance of the Let's Encrypt terms. Without `--version`, the manager selects the latest stable tag; add, for example, `--version v2026.2` to pin a release.
+Replace `gml.example.com` with your domain or public IP address. `--accept-acme-terms` records your acceptance of the Let's Encrypt terms. The manager selects the latest stable tag by default.
 
 :::info Command difference
 `install --dir /srv/gml` **without** `--proxy-mode global` creates an `external` installation. Automatic HTTPS requires the global parameters shown above.
@@ -154,9 +175,9 @@ Replace the domain. `--accept-acme-terms` expresses your acceptance of the Let's
 
 ### 3. Open the dashboard and verify HTTPS
 
-Open **`https://gml.example.com`**. A redirect to `/mnt` is expected until initial setup is complete; follow the dashboard setup wizard. Use the configured domain, which the certificate covers.
+Open the HTTPS URL the installer reports, for example **`https://gml.example.com`**. A redirect to `/mnt` is expected until initial setup is complete. Follow the dashboard setup wizard.
 
-From your laptop or another machine outside the server, run:
+From your laptop/pc or another machine outside the server, check the configured address. Replace `gml.example.com` in the examples with your domain or IP.
 
 ```bash
 curl -I http://gml.example.com/
@@ -184,7 +205,7 @@ For `has no DNS A record` or `DNS A ... points to ...`, compare all A records wi
 
 ### Certificate issuance failed
 
-For `Timed out waiting for a valid Let’s Encrypt certificate`, check A/AAAA, inbound TCP 80 from the internet, provider firewall rules and the container's outbound access to Let's Encrypt. Inspect logs for the certificate authority's reason:
+For `Timed out waiting for a valid Let’s Encrypt certificate`, check inbound TCP 80 at the configured address, provider firewall rules and the container's outbound access to Let's Encrypt. For a domain, also check A/AAAA records. For direct IP access, verify that the address is public and the selected version supports IP certificates. Inspect logs for the certificate authority's reason:
 
 ```bash
 cd /srv/gml
@@ -206,14 +227,14 @@ Then repeat the external HTTP, HTTPS and `/health` checks above. `up -d` starts 
 
 ### Containers run but the dashboard is unavailable
 
-Check HTTPS by domain from an external machine, not only container status. If `/health` fails, inspect the API:
+Check HTTPS at the configured address from an external machine. If `/health` fails, inspect the API:
 
 ```bash
 cd /srv/gml
 sudo docker compose logs --tail 100 gml-web-api
 ```
 
-Access by IP may produce a certificate hostname error; use the domain configured for `global`. If the domain serves another website, check DNS and which server actually receives ports 80/443.
+If the browser reports a certificate name mismatch, open the exact domain or IP configured for `global`. If the domain serves another website, check DNS and which server actually receives ports 80/443.
 
 
 </details>
@@ -259,7 +280,7 @@ Use the existing installation directory. An ordinary update preserves the curren
 curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml
 ```
 
-To switch **from `external` to `global`**, first meet all global requirements, including free ports 80/443 and direct DNS, then run:
+To switch **from `external` to `global`**, first meet all global requirements, including free ports 80/443 and direct DNS if you use a domain. Then run:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml --proxy-mode global --domain gml.example.com --accept-acme-terms
@@ -271,7 +292,7 @@ To switch **from `global` to `external`**:
 curl -sSL https://raw.githubusercontent.com/Gml-Launcher/Gml.Backend/refs/heads/master/installer/gml-manager.sh | sudo sh -s -- update --dir /srv/gml --proxy-mode external
 ```
 
-This transition restores the HTTP entry point to port 5003; your outer proxy must serve HTTPS after the switch. To change the domain in `global`, prepare DNS for the new name and run `update --proxy-mode global --domain YOUR_NEW_DOMAIN` with the remaining parameters from the example above.
+This transition restores the HTTP entry point to port 5003; your outer proxy must serve HTTPS after the switch. To change the domain or public IP in `global`, repeat the first `update --proxy-mode global` command with the new value for `--domain`. Prepare DNS only if the new address is a domain.
 
 Without `--version`, update selects the latest stable release, so changing modes can also update services. Pass the current tag explicitly to retain it. The manager separately asks permission to overwrite its managed `docker-compose.yml`, even with command-line parameters; review your customizations before accepting.
 

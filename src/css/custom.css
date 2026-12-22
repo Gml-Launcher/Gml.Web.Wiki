@@ -1024,6 +1024,31 @@ details p {
     font-weight: 300;
 }
 
+details.install-address-option {
+    --install-address-accent: var(--docs-color-text-100);
+    --docusaurus-details-decoration-color: var(--install-address-accent);
+    background: var(--docs-color-background-200) !important;
+    border-color: var(--docs-color-background-300) !important;
+}
+
+details.install-address-option--recommended {
+    --install-address-accent: var(--ifm-color-primary-darkest);
+    background: color-mix(in srgb, var(--install-address-accent) 9%, var(--docs-color-background-100)) !important;
+    border-color: color-mix(in srgb, var(--install-address-accent) 45%, var(--docs-color-background-100)) !important;
+}
+
+[data-theme='dark'] details.install-address-option--recommended {
+    --install-address-accent: #8ab8ff;
+}
+
+details.install-address-option > summary {
+    color: var(--docs-color-text);
+}
+
+details.install-address-option--recommended > summary {
+    color: var(--install-address-accent);
+}
+
 @media screen and (max-width: 1160px) {
     /* Hide icons when header UI breaks */
     .pseudo-icon {
