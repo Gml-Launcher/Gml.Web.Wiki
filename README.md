@@ -26,16 +26,8 @@ This command generates static content into the `build` directory and can be serv
 
 ## Deployment
 
-Using SSH:
+The [GitHub Pages workflow](.github/workflows/pages.yml) publishes the site on every push to `master`. To redeploy manually, open **Actions → GitHub Pages → Run workflow** and select `master`.
 
-```bash
-USE_SSH=true yarn deploy
-```
+In **Settings → Pages**, set **Source** to **GitHub Actions** and configure the custom domain. The workflow runs `npm ci` and `npm run build`, then deploys the contents of `build/`.
 
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> yarn deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+The site uses the domain root (`/`). Assets and links will not work correctly under the default `/Gml.Web.Wiki/` project path. If the domain differs from `gml-launcher.ru`, update `url` in `docusaurus.config.js` before deploying.
